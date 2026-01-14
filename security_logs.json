@@ -1,0 +1,65 @@
+{
+  "vehicle_id": "VEH-2024-001",
+  "audit_logs": [
+    {
+      "timestamp": "2024-01-14T10:30:00Z",
+      "event_type": "fota_started",
+      "source": "cloud",
+      "description": "FOTA update initiated - v1.0.5",
+      "status": "success",
+      "details": {"from_version": "1.0.4", "to_version": "1.0.5"}
+    },
+    {
+      "timestamp": "2024-01-14T10:45:00Z",
+      "event_type": "fota_completed",
+      "source": "vehicle",
+      "description": "FOTA update completed successfully",
+      "status": "success",
+      "details": {"installed_version": "1.0.5", "time_taken_sec": 900}
+    }
+  ],
+  "security_events": [
+    {
+      "timestamp": "2024-01-14T10:00:00Z",
+      "event_type": "secure_boot_verified",
+      "severity": "info",
+      "description": "Secure Boot verification passed",
+      "component": "bootloader"
+    }
+  ],
+  "fota_history": [
+    {
+      "version": "1.0.5",
+      "released_at": "2024-01-14T09:00:00Z",
+      "status": "installed",
+      "installed_at": "2024-01-14T10:45:00Z",
+      "changes": [
+        "Fixed ADAS detection accuracy",
+        "Improved battery management",
+        "Security patches applied"
+      ]
+    },
+    {
+      "version": "1.0.4",
+      "released_at": "2024-01-10T12:00:00Z",
+      "status": "installed",
+      "installed_at": "2024-01-10T13:15:00Z",
+      "changes": [
+        "Initial release",
+        "Core features enabled"
+      ]
+    }
+  ],
+  "incidents": [
+    {
+      "id": "INC-2024-001",
+      "timestamp": "2024-01-14T08:30:00Z",
+      "type": "warning",
+      "title": "Tire pressure low (FR)",
+      "description": "Front right tire pressure below optimal",
+      "severity": "warning",
+      "resolved": false,
+      "action": "Check tire pressure and inflate if needed"
+    }
+  ]
+}

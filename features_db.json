@@ -1,0 +1,100 @@
+{
+  "features": [
+    {
+      "id": "heated_seats",
+      "name": "Sièges Chauffants",
+      "description": "Chauffage des sièges avant et arrière",
+      "category": "comfort",
+      "price_monthly": 5.99,
+      "price_permanent": 49.99,
+      "icon": "🔥",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "adas_premium",
+      "name": "ADAS Premium",
+      "description": "Freinage d'urgence, maintien de voie, angle mort",
+      "category": "safety",
+      "price_monthly": 14.99,
+      "price_permanent": 149.99,
+      "icon": "🛡️",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "advanced_navigation",
+      "name": "Navigation Avancée",
+      "description": "Cartes 3D, trafic temps réel, parking intelligent",
+      "category": "navigation",
+      "price_monthly": 9.99,
+      "price_permanent": 79.99,
+      "icon": "🗺️",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "climate_control",
+      "name": "Climatisation Intelligente",
+      "description": "Pré-refroidissement, zones multiples",
+      "category": "comfort",
+      "price_monthly": 7.99,
+      "price_permanent": 59.99,
+      "icon": "❄️",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "dashcam",
+      "name": "Dashcam Intelligente",
+      "description": "Enregistrement vidéo + stockage cloud",
+      "category": "security",
+      "price_monthly": 11.99,
+      "price_permanent": 99.99,
+      "icon": "📹",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "performance_mode",
+      "name": "Mode Performance+",
+      "description": "Augmentation puissance moteur (+50ch)",
+      "category": "performance",
+      "price_monthly": 19.99,
+      "price_permanent": 199.99,
+      "icon": "⚡",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "wireless_charging",
+      "name": "Recharge Sans Fil",
+      "description": "Activation du tapis de recharge inductive",
+      "category": "comfort",
+      "price_monthly": 3.99,
+      "price_permanent": 29.99,
+      "icon": "🔌",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    },
+    {
+      "id": "premium_audio",
+      "name": "Système Audio Premium",
+      "description": "Son surround haute fidélité",
+      "category": "entertainment",
+      "price_monthly": 6.99,
+      "price_permanent": 59.99,
+      "icon": "🎵",
+      "enabled": false,
+      "subscription": null,
+      "activation_date": null
+    }
+  ]
+}

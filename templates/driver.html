@@ -1,0 +1,975 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🚗 Tableau de Bord Conducteur</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e, #16213e, #0f3460);
+            color: #fff;
+            min-height: 100vh;
+            padding: 15px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: rgba(0, 0, 0, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #00d4ff;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.2);
+        }
+
+        header h1 {
+            color: #00ff00;
+            font-size: 28px;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        header .time {
+            color: #00d4ff;
+            font-size: 14px;
+            font-family: monospace;
+        }
+
+        /* ===== MAIN GRID ===== */
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        /* ===== WIDGET STYLES ===== */
+        .widget {
+            background: rgba(15, 52, 96, 0.6);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .widget:hover {
+            border-color: #00ff00;
+            box-shadow: 0 0 25px rgba(0, 255, 0, 0.2);
+            transform: translateY(-3px);
+        }
+
+        .widget::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(0,255,0,0.1), transparent);
+            transition: left 0.5s;
+        }
+
+        .widget:hover::before {
+            left: 100%;
+        }
+
+        .widget-title {
+            color: #00d4ff;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 12px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .widget-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #00ff00;
+            text-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+            margin-bottom: 5px;
+        }
+
+        .widget-unit {
+            color: #888;
+            font-size: 13px;
+        }
+
+        .widget-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(0, 212, 255, 0.2);
+            border-radius: 4px;
+            margin-top: 12px;
+            overflow: hidden;
+        }
+
+        .widget-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00ff00, #00d4ff);
+            border-radius: 4px;
+            transition: width 0.3s;
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.5);
+        }
+
+        .widget-status {
+            margin-top: 10px;
+            padding: 8px;
+            border-radius: 5px;
+            font-size: 11px;
+            font-weight: bold;
+        }
+
+        .status-ok {
+            background: rgba(0, 255, 0, 0.1);
+            color: #00ff00;
+            border: 1px solid #00ff00;
+        }
+
+        .status-warning {
+            background: rgba(255, 152, 0, 0.1);
+            color: #ffb74d;
+            border: 1px solid #ffb74d;
+        }
+
+        .status-error {
+            background: rgba(255, 68, 68, 0.1);
+            color: #ff6666;
+            border: 1px solid #ff6666;
+        }
+
+        /* ===== LARGE WIDGETS ===== */
+        .widget-large {
+            grid-column: span 2;
+        }
+
+        @media (max-width: 1400px) {
+            .widget-large {
+                grid-column: span 1;
+            }
+        }
+
+        /* ===== SPEEDOMETER ===== */
+        .speedometer {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            margin-top: 15px;
+        }
+
+        .speed-needle {
+            position: absolute;
+            width: 3px;
+            height: 80px;
+            background: #ff6666;
+            bottom: 50%;
+            left: 50%;
+            transform-origin: bottom center;
+            transition: transform 0.1s;
+            box-shadow: 0 0 10px rgba(255, 102, 102, 0.5);
+        }
+
+        .speed-circle {
+            position: absolute;
+            width: 15px;
+            height: 15px;
+            background: #ff6666;
+            border-radius: 50%;
+            bottom: 48%;
+            left: 50%;
+            margin-left: -7.5px;
+            box-shadow: 0 0 10px rgba(255, 102, 102, 0.5);
+        }
+
+        .speed-gauge {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            border: 3px solid #00d4ff;
+            position: absolute;
+            background: conic-gradient(
+                from 225deg,
+                #00ff00 0deg,
+                #ffb74d 90deg,
+                #ff6666 180deg
+            );
+        }
+
+        .speed-text {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            text-align: center;
+            z-index: 10;
+        }
+
+        .speed-number {
+            font-size: 36px;
+            font-weight: bold;
+            color: #fff;
+            text-shadow: 0 0 10px rgba(0, 212, 255, 0.5);
+        }
+
+        .speed-label {
+            font-size: 12px;
+            color: #888;
+        }
+
+        /* ===== ALERTS ===== */
+        .alerts-widget {
+            grid-column: span 2;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        @media (max-width: 1400px) {
+            .alerts-widget {
+                grid-column: span 1;
+            }
+        }
+
+        .alert {
+            background: rgba(255, 152, 0, 0.1);
+            border-left: 3px solid #ffb74d;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-size: 12px;
+        }
+
+        .alert.critical {
+            background: rgba(255, 68, 68, 0.1);
+            border-left-color: #ff6666;
+            color: #ff6666;
+        }
+
+        .alert.info {
+            background: rgba(0, 212, 255, 0.1);
+            border-left-color: #00d4ff;
+            color: #00d4ff;
+        }
+
+        .alert.success {
+            background: rgba(0, 255, 0, 0.1);
+            border-left-color: #00ff00;
+            color: #00ff00;
+        }
+
+        .alert-title {
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .alert-msg {
+            font-size: 11px;
+            opacity: 0.9;
+        }
+
+        /* ===== STATS ===== */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .stats-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stat-card {
+            background: rgba(0, 50, 100, 0.4);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+        }
+
+        .stat-label {
+            color: #888;
+            font-size: 11px;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            color: #00ff00;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        /* ===== CHARTS ===== */
+        .charts-section {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-widget {
+            background: rgba(15, 52, 96, 0.6);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+        }
+
+        .chart-widget h3 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            font-size: 14px;
+            text-transform: uppercase;
+        }
+
+        canvas {
+            max-height: 250px;
+        }
+
+        /* ===== SYSTEM STATUS ===== */
+        .systems-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .system {
+            background: rgba(0, 50, 100, 0.4);
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            border-radius: 8px;
+            padding: 12px;
+            text-align: center;
+            font-size: 11px;
+        }
+
+        .system-icon {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+
+        .system-name {
+            color: #888;
+            margin-bottom: 5px;
+        }
+
+        .system-status {
+            padding: 4px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+
+        .system-ok .system-status {
+            background: rgba(0, 255, 0, 0.2);
+            color: #00ff00;
+        }
+
+        .system-warning .system-status {
+            background: rgba(255, 152, 0, 0.2);
+            color: #ffb74d;
+        }
+
+        .system-error .system-status {
+            background: rgba(255, 68, 68, 0.2);
+            color: #ff6666;
+        }
+
+        /* ===== TRIPS ===== */
+        .trips-widget {
+            background: rgba(15, 52, 96, 0.6);
+            border: 2px solid rgba(0, 212, 255, 0.3);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 0 15px rgba(0, 212, 255, 0.1);
+            margin-top: 20px;
+        }
+
+        .trip-entry {
+            background: rgba(0, 50, 100, 0.3);
+            border-left: 3px solid #00d4ff;
+            padding: 12px;
+            margin-bottom: 10px;
+            border-radius: 5px;
+            font-size: 11px;
+        }
+
+        .trip-time {
+            color: #00d4ff;
+            font-weight: bold;
+        }
+
+        .trip-details {
+            color: #888;
+            margin-top: 3px;
+        }
+
+        /* ===== SCROLLBAR ===== */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(0, 212, 255, 0.1);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.5);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(0, 255, 0, 0.5);
+        }
+
+        /* ===== BUTTONS ===== */
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px;
+            background: linear-gradient(135deg, #00d4ff, #0084b4);
+            border: 2px solid #00d4ff;
+            color: #fff;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 12px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #00ffff, #00d4ff);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff6666, #cc0000);
+            border-color: #ff6666;
+        }
+
+        .btn-danger:hover {
+            background: linear-gradient(135deg, #ff8888, #ff0000);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>🚗 Tableau de Bord Conducteur</h1>
+                <p style="color: #888; margin-top: 5px;">Toutes les infos essentielles à ta portée</p>
+            </div>
+            <div class="time" id="current-time">--:--:--</div>
+        </header>
+
+        <!-- MAIN DASHBOARD GRID -->
+        <div class="dashboard-grid">
+            <!-- Vitesse -->
+            <div class="widget widget-large">
+                <div class="widget-title">⚡ Vitesse Actuelle</div>
+                <div class="speedometer">
+                    <svg class="speed-gauge" style="transform: scaleX(-1);"></svg>
+                    <div class="speed-needle" id="speed-needle"></div>
+                    <div class="speed-circle"></div>
+                    <div class="speed-text">
+                        <div class="speed-number" id="speed-value">0</div>
+                        <div class="speed-label">km/h</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Batterie -->
+            <div class="widget">
+                <div class="widget-title">🔋 Batterie / Carburant</div>
+                <div class="widget-value" id="battery-value">85%</div>
+                <div class="widget-bar">
+                    <div class="widget-bar-fill" id="battery-bar" style="width: 85%;"></div>
+                </div>
+                <div id="battery-status" class="widget-status status-ok">✅ Excellent</div>
+            </div>
+
+            <!-- Autonomie -->
+            <div class="widget">
+                <div class="widget-title">🛣️ Autonomie Restante</div>
+                <div class="widget-value" id="autonomy-value">480</div>
+                <div class="widget-unit">km estimés</div>
+                <div class="widget-status status-ok">✅ Suffisant</div>
+            </div>
+
+            <!-- Température -->
+            <div class="widget">
+                <div class="widget-title">🌡️ Température Moteur</div>
+                <div class="widget-value" id="temp-value">65°C</div>
+                <div class="widget-unit">température optimale</div>
+                <div class="widget-status status-ok">✅ Normal</div>
+            </div>
+
+            <!-- RPM -->
+            <div class="widget">
+                <div class="widget-title">⚙️ Régime Moteur</div>
+                <div class="widget-value" id="rpm-value">0</div>
+                <div class="widget-unit">RPM</div>
+                <div class="widget-bar">
+                    <div class="widget-bar-fill" id="rpm-bar" style="width: 0%;"></div>
+                </div>
+            </div>
+
+            <!-- Consommation -->
+            <div class="widget">
+                <div class="widget-title">⛽ Consommation Actuelle</div>
+                <div class="widget-value" id="consumption-value">7.2</div>
+                <div class="widget-unit">L/100km</div>
+                <div id="consumption-status" class="widget-status status-ok">✅ Eco</div>
+            </div>
+
+            <!-- Temps de Trajet -->
+            <div class="widget">
+                <div class="widget-title">⏱️ Temps de Conduite</div>
+                <div class="widget-value" id="trip-time">2:45</div>
+                <div class="widget-unit">depuis le dernier arrêt</div>
+            </div>
+
+            <!-- Distance -->
+            <div class="widget">
+                <div class="widget-title">📏 Distance Parcourue</div>
+                <div class="widget-value" id="trip-distance">156</div>
+                <div class="widget-unit">km aujourd'hui</div>
+            </div>
+
+            <!-- Kilométrage Total -->
+            <div class="widget">
+                <div class="widget-title">🔢 Kilométrage Total</div>
+                <div class="widget-value" id="total-mileage">12,450</div>
+                <div class="widget-unit">km</div>
+            </div>
+
+            <!-- Pression Pneus -->
+            <div class="widget">
+                <div class="widget-title">🛞 Pression Pneus</div>
+                <div id="tire-pressure">
+                    <div style="font-size: 12px; color: #888; margin-bottom: 8px;">
+                        <div>AV-G: <span style="color: #00ff00;">2.1</span> bar</div>
+                        <div>AV-D: <span style="color: #00ff00;">2.15</span> bar</div>
+                        <div>AR-G: <span style="color: #00ff00;">2.05</span> bar</div>
+                        <div>AR-D: <span style="color: #00ff00;">2.1</span> bar</div>
+                    </div>
+                </div>
+                <div id="tire-status" class="widget-status status-ok">✅ Correct</div>
+            </div>
+
+            <!-- Alertes -->
+            <div class="widget alerts-widget">
+                <div class="widget-title">⚠️ Alertes Actives</div>
+                <div id="alerts-container">
+                    <div class="alert info">
+                        <div class="alert-title">ℹ️ Info</div>
+                        <div class="alert-msg">Tous les systèmes fonctionnent normalement</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- STATISTICS -->
+        <div style="margin-top: 20px;">
+            <div style="color: #00d4ff; font-size: 14px; font-weight: bold; margin-bottom: 12px; text-transform: uppercase;">📊 Statistiques de Conduite</div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-label">Vitesse Moyenne</div>
+                    <div class="stat-value" id="avg-speed">52</div>
+                    <div class="stat-label">km/h</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Vitesse Max</div>
+                    <div class="stat-value" id="max-speed">120</div>
+                    <div class="stat-label">km/h</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Économie</div>
+                    <div class="stat-value" id="efficiency">+15%</div>
+                    <div class="stat-label">vs normale</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">Score ECO</div>
+                    <div class="stat-value" id="eco-score">A+</div>
+                    <div class="stat-label">score</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SYSTEM STATUS -->
+        <div style="margin-top: 20px;">
+            <div style="color: #00d4ff; font-size: 14px; font-weight: bold; margin-bottom: 12px; text-transform: uppercase;">⚙️ État des Systèmes</div>
+            <div class="systems-grid">
+                <div class="system system-ok">
+                    <div class="system-icon">🛡️</div>
+                    <div class="system-name">Freinage ABS</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">⚡</div>
+                    <div class="system-name">Suspension</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">💨</div>
+                    <div class="system-name">Climatisation</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">🔊</div>
+                    <div class="system-name">Audio/Infotainment</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">💡</div>
+                    <div class="system-name">Éclairage</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">🎛️</div>
+                    <div class="system-name">Direction</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+                <div class="system system-warning">
+                    <div class="system-icon">🛞</div>
+                    <div class="system-name">Pneus</div>
+                    <div class="system-status">⚠️ À vérifier</div>
+                </div>
+                <div class="system system-ok">
+                    <div class="system-icon">🚨</div>
+                    <div class="system-name">Sécurité</div>
+                    <div class="system-status">✅ OK</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CHARTS -->
+        <div class="charts-section">
+            <div class="chart-widget">
+                <h3>📈 Historique de Vitesse</h3>
+                <canvas id="speedChart"></canvas>
+            </div>
+            <div class="chart-widget">
+                <h3>⛽ Consommation Horaire</h3>
+                <canvas id="consumptionChart"></canvas>
+            </div>
+        </div>
+
+        <!-- TRIP HISTORY -->
+        <div class="trips-widget">
+            <div class="widget-title">🚗 Historique des Trajets Récents</div>
+            <div id="trips-container">
+                <div class="trip-entry">
+                    <div class="trip-time">Aujourd'hui 14:30 → 17:15</div>
+                    <div class="trip-details">📏 156 km | ⛽ 8.5 L/100km | ⏱️ 2h45m | 🌍 Trajet urbain</div>
+                </div>
+                <div class="trip-entry">
+                    <div class="trip-time">Hier 08:45 → 09:30</div>
+                    <div class="trip-details">📏 42 km | ⛽ 6.2 L/100km | ⏱️ 45m | 🌍 Route</div>
+                </div>
+                <div class="trip-entry">
+                    <div class="trip-time">Hier 18:20 → 18:50</div>
+                    <div class="trip-details">📏 28 km | ⛽ 7.8 L/100km | ⏱️ 30m | 🌍 Route + urbain</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BUTTONS -->
+        <div class="button-group">
+            <button class="btn" onclick="resetTrip()">🔄 Réinitialiser Trajet</button>
+            <button class="btn" onclick="exportData()">📥 Exporter Données</button>
+            <button class="btn btn-danger" onclick="emergencyStop()">🛑 Arrêt d'Urgence</button>
+        </div>
+    </div>
+
+    <script>
+        // ==================== SIMULATION DATA ====================
+        let dashboardData = {
+            speed: 65,
+            battery: 85,
+            temperature: 65,
+            rpm: 3500,
+            mileage: 12450,
+            tripDistance: 156,
+            tripTime: 165,
+            consumption: 7.2,
+            avgSpeed: 52,
+            maxSpeed: 120,
+            efficiency: 15,
+            ecoScore: 'A+',
+            autonomy: 480,
+            tirePressure: {
+                fl: 2.1,
+                fr: 2.15,
+                rl: 2.05,
+                rr: 2.1
+            }
+        };
+
+        // ==================== UPDATE FUNCTIONS ====================
+        function updateDashboard() {
+            // Vitesse
+            document.getElementById('speed-value').textContent = Math.round(dashboardData.speed);
+            const speedPercent = (dashboardData.speed / 180) * 360;
+            document.getElementById('speed-needle').style.transform = `rotate(${speedPercent}deg)`;
+
+            // Batterie
+            document.getElementById('battery-value').textContent = dashboardData.battery + '%';
+            document.getElementById('battery-bar').style.width = dashboardData.battery + '%';
+            
+            const batteryStatus = document.getElementById('battery-status');
+            if (dashboardData.battery > 70) {
+                batteryStatus.textContent = '✅ Excellent';
+                batteryStatus.className = 'widget-status status-ok';
+            } else if (dashboardData.battery > 30) {
+                batteryStatus.textContent = '⚠️ Bon';
+                batteryStatus.className = 'widget-status status-warning';
+            } else {
+                batteryStatus.textContent = '🔴 Faible';
+                batteryStatus.className = 'widget-status status-error';
+            }
+
+            // Autonomie
+            document.getElementById('autonomy-value').textContent = Math.round(dashboardData.autonomy);
+
+            // Température
+            document.getElementById('temp-value').textContent = dashboardData.temperature + '°C';
+
+            // RPM
+            document.getElementById('rpm-value').textContent = Math.round(dashboardData.rpm);
+            document.getElementById('rpm-bar').style.width = (dashboardData.rpm / 7000) * 100 + '%';
+
+            // Consommation
+            document.getElementById('consumption-value').textContent = dashboardData.consumption.toFixed(1);
+            const consStatus = document.getElementById('consumption-status');
+            if (dashboardData.consumption < 7) {
+                consStatus.textContent = '✅ Eco';
+                consStatus.className = 'widget-status status-ok';
+            } else {
+                consStatus.textContent = '⚠️ Normal';
+                consStatus.className = 'widget-status status-warning';
+            }
+
+            // Temps et distance
+            const hours = Math.floor(dashboardData.tripTime / 60);
+            const mins = dashboardData.tripTime % 60;
+            document.getElementById('trip-time').textContent = `${hours}:${String(mins).padStart(2, '0')}`;
+            document.getElementById('trip-distance').textContent = dashboardData.tripDistance;
+            document.getElementById('total-mileage').textContent = dashboardData.mileage.toLocaleString();
+
+            // Stats
+            document.getElementById('avg-speed').textContent = dashboardData.avgSpeed;
+            document.getElementById('max-speed').textContent = dashboardData.maxSpeed;
+            document.getElementById('efficiency').textContent = '+' + dashboardData.efficiency + '%';
+            document.getElementById('eco-score').textContent = dashboardData.ecoScore;
+
+            // Pneus
+            document.getElementById('tire-pressure').innerHTML = `
+                <div style="font-size: 12px; color: #888;">
+                    <div>AV-G: <span style="color: #00ff00;">${dashboardData.tirePressure.fl}</span> bar</div>
+                    <div>AV-D: <span style="color: #00ff00;">${dashboardData.tirePressure.fr}</span> bar</div>
+                    <div>AR-G: <span style="color: #00ff00;">${dashboardData.tirePressure.rl}</span> bar</div>
+                    <div>AR-D: <span style="color: #00ff00;">${dashboardData.tirePressure.rr}</span> bar</div>
+                </div>
+            `;
+        }
+
+        // ==================== TIME UPDATE ====================
+        function updateTime() {
+            const now = new Date();
+            const time = now.toLocaleTimeString();
+            document.getElementById('current-time').textContent = time;
+        }
+
+        // ==================== ALERTS ====================
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/maintenance-alerts');
+                const data = await response.json();
+                
+                const alertsContainer = document.getElementById('alerts-container');
+                
+                if (!data.alerts || data.alerts.length === 0) {
+                    alertsContainer.innerHTML = `
+                        <div class="alert success">
+                            <div class="alert-title">✅ Tous les systèmes OK</div>
+                            <div class="alert-msg">Aucune alerte - Véhicule en excellent état</div>
+                        </div>
+                    `;
+                    return;
+                }
+                
+                alertsContainer.innerHTML = data.alerts.slice(0, 5).map(alert => `
+                    <div class="alert ${alert.severity === 'error' ? 'critical' : 'warning'}">
+                        <div class="alert-title">${alert.icon} ${alert.title}</div>
+                        <div class="alert-msg">${alert.message}</div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Erreur chargement alertes:', error);
+            }
+        }
+
+        // ==================== CHARTS ====================
+        function createCharts() {
+            // Speed Chart
+            const speedCtx = document.getElementById('speedChart').getContext('2d');
+            new Chart(speedCtx, {
+                type: 'line',
+                data: {
+                    labels: ['14:30', '14:45', '15:00', '15:15', '15:30', '15:45', '16:00', '16:15', '16:30'],
+                    datasets: [{
+                        label: 'Vitesse (km/h)',
+                        data: [0, 45, 65, 85, 95, 100, 85, 70, 0],
+                        borderColor: '#ff6666',
+                        backgroundColor: 'rgba(255, 102, 102, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { labels: { color: '#00d4ff' } }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                            ticks: { color: '#888' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                            ticks: { color: '#888' }
+                        }
+                    }
+                }
+            });
+
+            // Consumption Chart
+            const consCtx = document.getElementById('consumptionChart').getContext('2d');
+            new Chart(consCtx, {
+                type: 'bar',
+                data: {
+                    labels: ['14-15h', '15-16h', '16-17h', '17-18h'],
+                    datasets: [{
+                        label: 'Consommation (L/100km)',
+                        data: [8.2, 7.5, 6.8, 7.2],
+                        backgroundColor: 'rgba(0, 255, 0, 0.3)',
+                        borderColor: '#00ff00',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    indexAxis: 'x',
+                    plugins: {
+                        legend: { labels: { color: '#00d4ff' } }
+                    },
+                    scales: {
+                        y: {
+                            grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                            ticks: { color: '#888' }
+                        },
+                        x: {
+                            grid: { color: 'rgba(0, 212, 255, 0.1)' },
+                            ticks: { color: '#888' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // ==================== SIMULATION ====================
+        function simulateData() {
+            // Variation aléatoire pour réalisme
+            dashboardData.speed = Math.max(0, dashboardData.speed + (Math.random() - 0.5) * 20);
+            dashboardData.rpm = dashboardData.speed * 50;
+            dashboardData.battery = Math.max(0, dashboardData.battery - 0.01);
+            dashboardData.autonomy = dashboardData.battery * 5.64;
+            dashboardData.temperature = 65 + Math.sin(Date.now() / 10000) * 15;
+            dashboardData.consumption = 5 + Math.random() * 4;
+            
+            updateDashboard();
+        }
+
+        // ==================== ACTIONS ====================
+        function resetTrip() {
+            dashboardData.tripDistance = 0;
+            dashboardData.tripTime = 0;
+            dashboardData.avgSpeed = 0;
+            dashboardData.maxSpeed = 0;
+            updateDashboard();
+            alert('Trajet réinitialisé');
+        }
+
+        function exportData() {
+            const data = {
+                timestamp: new Date().toISOString(),
+                ...dashboardData,
+                tripTimeFormatted: `${Math.floor(dashboardData.tripTime / 60)}h${dashboardData.tripTime % 60}m`
+            };
+            
+            const jsonStr = JSON.stringify(data, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `trip-${new Date().toISOString().slice(0, 10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function emergencyStop() {
+            alert('🛑 ARRÊT D\'URGENCE DÉCLENCHÉ!\nLe véhicule a été arrêté immédiatement.');
+            dashboardData.speed = 0;
+            dashboardData.rpm = 0;
+            updateDashboard();
+        }
+
+        // ==================== INITIALIZATION ====================
+        window.addEventListener('DOMContentLoaded', () => {
+            updateTime();
+            updateDashboard();
+            createCharts();
+            loadAlerts();
+            
+            // Auto-updates
+            setInterval(updateTime, 1000);
+            setInterval(simulateData, 500);
+            setInterval(loadAlerts, 30000);
+        });
+    </script>
+</body>
+</html>

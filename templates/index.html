@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulation FOTA 3D Urbaine - Véhicule Connecté</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0a;
+            color: #fff;
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 15px;
+            padding: 15px;
+            height: 100vh;
+            background: #0f0f0f;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .panel h2 {
+            color: #00d4ff;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 18px;
+        }
+
+        #canvas-3d {
+            width: 100%;
+            height: 100%;
+            border-radius: 10px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .info-card {
+            background: rgba(0, 212, 255, 0.1);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #00d4ff;
+        }
+
+        .info-card label {
+            display: block;
+            font-size: 11px;
+            color: #00d4ff;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .info-card .value {
+            font-size: 14px;
+            font-weight: bold;
+            color: #fff;
+            margin-top: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        .vehicle-status {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            border-left: 3px solid #00ff00;
+            margin: 10px 0;
+            font-size: 12px;
+        }
+
+        .vehicle-status.stopped {
+            border-left-color: #ff3333;
+        }
+
+        .progress-container {
+            margin: 15px 0;
+        }
+
+        .progress-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+            font-size: 11px;
+            color: #00d4ff;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #00d4ff, #0099ff);
+            width: 0%;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px #00d4ff;
+        }
+
+        .status-box {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            text-align: center;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .status-box.updating {
+            background: rgba(255, 165, 0, 0.2);
+            border-color: #ffa500;
+            color: #ffa500;
+        }
+
+        .status-box.success {
+            background: rgba(0, 200, 100, 0.2);
+            border-color: #00c864;
+            color: #00c864;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 8px;
+            margin: 15px 0;
+        }
+
+        button {
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-size: 12px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #00ff00, #00cc00);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 255, 0, 0.5);
+            border: 2px solid #00ff00;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 255, 0, 0.8);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-danger {
+            background: linear-gradient(135deg, #ff3333, #cc0000);
+            color: #fff;
+            box-shadow: 0 0 20px rgba(255, 51, 51, 0.5);
+            border: 2px solid #ff3333;
+        }
+
+        .btn-danger:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(255, 51, 51, 0.8);
+        }
+
+        .btn-warning {
+            background: linear-gradient(135deg, #ffaa00, #ff8800);
+            color: #000;
+            box-shadow: 0 0 20px rgba(255, 170, 0, 0.5);
+            border: 2px solid #ffaa00;
+        }
+
+        .btn-warning:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(255, 170, 0, 0.8);
+        }
+
+        .btn-info {
+            background: linear-gradient(135deg, #00aaff, #0088ff);
+            color: #000;
+            box-shadow: 0 0 20px rgba(0, 170, 255, 0.5);
+            border: 2px solid #00aaff;
+        }
+
+        .btn-info:hover:not(:disabled) {
+            transform: translateY(-2px) scale(1.02);
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.8);
+        }
+
+        .control-panel {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.3);
+            margin: 10px 0;
+            display: none;
+        }
+
+        .control-panel.active {
+            display: block;
+        }
+
+        .control-panel h3 {
+            color: #00ff00;
+            font-size: 12px;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+        }
+
+        .keyboard-info {
+            font-size: 10px;
+            color: #888;
+            line-height: 1.8;
+        }
+
+        .control-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .btn-direction {
+            padding: 10px;
+            background: linear-gradient(135deg, #00d4ff, #0084b4);
+            border: 2px solid #00d4ff;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(0, 212, 255, 0.3);
+        }
+
+        .btn-direction:hover {
+            background: linear-gradient(135deg, #00ffff, #00d4ff);
+            box-shadow: 0 0 20px rgba(0, 212, 255, 0.6);
+            transform: scale(1.05);
+        }
+
+        .btn-direction:active {
+            transform: scale(0.95);
+        }
+
+        .btn-brake {
+            padding: 10px;
+            background: linear-gradient(135deg, #ff4444, #cc0000);
+            border: 2px solid #ff4444;
+            color: #fff;
+            font-weight: bold;
+            font-size: 14px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 0 10px rgba(255, 68, 68, 0.3);
+        }
+
+        .btn-brake:hover {
+            background: linear-gradient(135deg, #ff6666, #ff0000);
+            box-shadow: 0 0 20px rgba(255, 68, 68, 0.6);
+        }
+
+        .btn-brake:active {
+            transform: scale(0.95);
+        }
+
+        .control-action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+        }
+
+        .traffic-light-widget {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 15px;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            margin: 10px 0;
+        }
+
+        .traffic-light {
+            width: 35px;
+            height: 100px;
+            background: #111;
+            border-radius: 5px;
+            padding: 5px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            justify-content: center;
+            border: 2px solid #333;
+        }
+
+        .traffic-light-dot {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #333;
+            margin: 0 auto;
+            transition: all 0.3s ease;
+        }
+
+        .traffic-light-dot.active {
+            box-shadow: 0 0 15px currentColor;
+        }
+
+        .traffic-light-dot.red {
+            background: #ff3333;
+            color: #ff3333;
+        }
+
+        .traffic-light-dot.yellow {
+            background: #ffaa00;
+            color: #ffaa00;
+        }
+
+        .traffic-light-dot.green {
+            background: #00ff00;
+            color: #00ff00;
+        }
+
+        .traffic-legend {
+            font-size: 10px;
+            color: #888;
+            line-height: 2;
+        }
+
+        .stats-container {
+            display: grid;
+            gap: 10px;
+            flex: 1;
+            overflow-y: auto;
+            padding-right: 8px;
+        }
+
+        .stats-container::-webkit-scrollbar {
+            width: 5px;
+        }
+
+        .stats-container::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .stats-container::-webkit-scrollbar-thumb {
+            background: rgba(0, 212, 255, 0.3);
+            border-radius: 3px;
+        }
+
+        .chart-container {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid rgba(0, 212, 255, 0.2);
+            height: 200px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Panneau 3D -->
+        <div class="panel">
+            <h2>Simulation Urbaine 3D</h2>
+            <div id="canvas-3d"></div>
+        </div>
+
+        <!-- Panneau Contrôle et Infos -->
+        <div class="panel">
+            <h2>Contrôle Véhicule</h2>
+            <div class="stats-container">
+                <div class="info-grid">
+                    <div class="info-card">
+                        <label>VIN</label>
+                        <div class="value" id="vin">VF123456789</div>
+                    </div>
+                    <div class="info-card">
+                        <label>État</label>
+                        <div class="value" id="state">ARRÊTÉ</div>
+                    </div>
+                    <div class="info-card">
+                        <label>Firmware</label>
+                        <div class="value" id="firmware">1.0.0</div>
+                    </div>
+                    <div class="info-card">
+                        <label>Vitesse</label>
+                        <div class="value" id="speed">0 km/h</div>
+                    </div>
+                </div>
+
+                <div class="vehicle-status stopped">
+                    <strong>🚗 État du Véhicule</strong>
+                    <div style="margin-top: 5px; color: #ff3333;" id="vehicle-state">Arrêté au feu rouge</div>
+                </div>
+
+                <div class="traffic-light-widget">
+                    <div>
+                        <div class="traffic-light">
+                            <div class="traffic-light-dot red active" id="light-red"></div>
+                            <div class="traffic-light-dot yellow" id="light-yellow"></div>
+                            <div class="traffic-light-dot green" id="light-green"></div>
+                        </div>
+                    </div>
+                    <div class="traffic-legend">
+                        <div>🔴 <strong>ROUGE</strong> = Arrêt obligatoire</div>
+                        <div>🟡 <strong>ORANGE</strong> = Préparation</div>
+                        <div>🟢 <strong>VERT</strong> = Passage autorisé</div>
+                    </div>
+                </div>
+
+                <div class="progress-container">
+                    <div class="progress-label">
+                        <span>Mise à Jour Firmware</span>
+                        <span id="progress-percent">0%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+
+                <div class="status-box" id="status-box">
+                    <span class="status-text">Prêt</span>
+                </div>
+
+                <div class="button-group">
+                    <button class="btn-primary" id="btn-start">▶️ DÉMARRER</button>
+                    <button class="btn-danger" id="btn-stop">⏹️ ARRÊTER</button>
+                    <button class="btn-warning" id="btn-control">🎮 CONTRÔLE MANUEL</button>
+                    <button class="btn-info" id="btn-update">🔄 MISE À JOUR</button>
+                    <button class="btn-success" id="btn-school" style="background: linear-gradient(135deg, #f093fb, #f5576c); border: 2px solid #f5576c;">🏫 ÉCOLE</button>
+                </div>
+
+                <div id="mission-status" style="padding: 15px; background: linear-gradient(135deg, #1e3c72, #2a5298); border-radius: 8px; color: #fff; margin-top: 10px; text-align: center; display: none;">
+                    <strong id="mission-text">Mission: Enfant à bord ➡️ Vers l'école</strong>
+                </div>
+
+                <div class="control-panel" id="control-panel">
+                    <h3>🎮 Boutons de Direction</h3>
+                    <div class="control-buttons">
+                        <div></div>
+                        <button class="btn-direction" id="btn-up">↑ Avancer</button>
+                        <div></div>
+                        <button class="btn-direction" id="btn-left">← Gauche</button>
+                        <button class="btn-direction" id="btn-reset">↻ Reset</button>
+                        <button class="btn-direction" id="btn-right">→ Droite</button>
+                        <div></div>
+                        <button class="btn-direction" id="btn-down">↓ Reculer</button>
+                        <div></div>
+                    </div>
+                    <div class="control-action-buttons">
+                        <button class="btn-brake" id="btn-brake-action">🛑 Freiner</button>
+                        <button class="btn-direction" id="btn-reset-position">🔄 Réinitialiser</button>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="metricsChart"></canvas>
+                </div>
+
+                <!-- FEATURES ON-DEMAND -->
+                <div class="control-panel" id="features-panel" style="display: none;">
+                    <h3>🎮 Features On-Demand</h3>
+                    <div id="features-list" style="max-height: 300px; overflow-y: auto;"></div>
+                </div>
+
+                <!-- ALERTES DE MAINTENANCE -->
+                <div class="control-panel" id="alerts-panel" style="display: none;">
+                    <h3>⚠️ Alertes Maintenance</h3>
+                    <div id="alerts-list" style="max-height: 200px; overflow-y: auto;"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOUTONS SUPPLÉMENTAIRES -->
+        <div style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column; gap: 10px; z-index: 1000;">
+            <button onclick="toggleFeaturesPanel()" style="padding: 12px 20px; background: linear-gradient(135deg, #667eea, #764ba2); border: 2px solid #667eea; color: #fff; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 0 15px rgba(102, 126, 234, 0.4);">🎮 Features</button>
+            <button onclick="toggleAlertsPanel()" style="padding: 12px 20px; background: linear-gradient(135deg, #f093fb, #f5576c); border: 2px solid #f5576c; color: #fff; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 0 15px rgba(245, 87, 108, 0.4);">⚠️ Alertes</button>
+            <button onclick="openDriverDashboard()" style="padding: 12px 20px; background: linear-gradient(135deg, #fa7921, #f5576c); border: 2px solid #fa7921; color: #fff; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 0 15px rgba(250, 121, 33, 0.4);">📊 Conducteur</button>
+            <button onclick="openAdminPanel()" style="padding: 12px 20px; background: linear-gradient(135deg, #4facfe, #00f2fe); border: 2px solid #00f2fe; color: #000; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);">🛰️ Admin</button>
+        </div>
+    </div>
+
+
+    <script>
+        // ==================== VARIABLES GLOBALES ====================
+        let vehicleState = {
+            x: 0,
+            z: 0,
+            vx: 0,
+            vz: 0,
+            rotation: 0,
+            speed: 0,
+            isMoving: false,
+            isUpdating: false,
+            hasChild: false,
+            destination: null, // 'home' ou 'school'
+            missionStatus: 'idle' // 'idle', 'going_to_school', 'returning_home', 'completed'
+        };
+
+        let trafficLight = {
+            current: 'green',
+            time: 0,
+            redDuration: 4,
+            yellowDuration: 1,
+            greenDuration: 4
+        };
+
+        let controls = {
+            forward: false,
+            backward: false,
+            left: false,
+            right: false,
+            brake: false
+        };
+
+        let autoDrive = false;
+
+        // ==================== SETUP THREE.JS ====================
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x87ceeb);
+        scene.fog = new THREE.Fog(0x87ceeb, 150, 500);
+
+        const camera = new THREE.PerspectiveCamera(75, window.innerWidth / 1.5 / window.innerHeight, 0.1, 1000);
+        camera.position.set(15, 12, 25);
+        camera.lookAt(0, 2, 0);
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth / 1.5 - 30, window.innerHeight - 30);
+        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.type = THREE.PCFShadowShadowMap;
+        document.getElementById('canvas-3d').appendChild(renderer.domElement);
+
+        // ==================== LUMIÈRES ====================
+        const sunLight = new THREE.DirectionalLight(0xffffff, 1.2);
+        sunLight.position.set(30, 40, 20);
+        sunLight.castShadow = true;
+        sunLight.shadow.mapSize.width = 4096;
+        sunLight.shadow.mapSize.height = 4096;
+        sunLight.shadow.camera.left = -100;
+        sunLight.shadow.camera.right = 100;
+        sunLight.shadow.camera.top = 100;
+        sunLight.shadow.camera.bottom = -100;
+        sunLight.shadow.camera.far = 200;
+        scene.add(sunLight);
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.5);
+        scene.add(ambientLight);
+
+        const hemisphereLight = new THREE.HemisphereLight(0x87ceeb, 0x444444, 0.6);
+        scene.add(hemisphereLight);
+
+        // ==================== ROUTE PRINCIPALE ÉTENDUE ====================
+        const roadGeometry = new THREE.PlaneGeometry(200, 200);
+        const roadMaterial = new THREE.MeshStandardMaterial({ 
+            color: 0x333333,
+            roughness: 0.8,
+            metalness: 0
+        });
+        const road = new THREE.Mesh(roadGeometry, roadMaterial);
+        road.rotation.x = -Math.PI / 2;
+        road.receiveShadow = true;
+        road.position.y = 0;
+        scene.add(road);
+
+        // Marquages routiers principaux (vertical)
+        const lineGeometry = new THREE.PlaneGeometry(2, 200);
+        const lineMaterial = new THREE.MeshStandardMaterial({ color: 0xffff00 });
+        for (let i = -90; i <= 90; i += 15) {
+            const line = new THREE.Mesh(lineGeometry, lineMaterial);
+            line.rotation.x = -Math.PI / 2;
+            line.position.set(i, 0.01, 0);
+            scene.add(line);
+        }
+
+        // Marquages routiers horizontaux
+        const hLineGeometry = new THREE.PlaneGeometry(200, 2);
+        for (let i = -90; i <= 90; i += 15) {
+            const line = new THREE.Mesh(hLineGeometry, lineMaterial);
+            line.rotation.x = -Math.PI / 2;
+            line.position.set(0, 0.01, i);
+            scene.add(line);
+        }
+
+        // ==================== FONCTION CRÉER ARBRE ====================
+        function createTree(x, z) {
+            const group = new THREE.Group();
+            
+            // Tronc
+            const trunkGeometry = new THREE.CylinderGeometry(0.4, 0.6, 3, 8);
+            const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x8b6f47, roughness: 0.9 });
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.position.y = 1.5;
+            trunk.castShadow = true;
+            group.add(trunk);
+            
+            // Feuillage (3 sphères pour plus de volume)
+            const foliageColors = [0x2d5016, 0x3d6b1f, 0x4a7c2c];
+            const foliagePositions = [[0, 4, 0], [0.8, 3.5, 0], [-0.8, 3.5, 0]];
+            
+            foliagePositions.forEach((pos, i) => {
+                const foliageGeometry = new THREE.SphereGeometry(1.5, 8, 8);
+                const foliageMaterial = new THREE.MeshStandardMaterial({ 
+                    color: foliageColors[i],
+                    roughness: 0.8
+                });
+                const foliage = new THREE.Mesh(foliageGeometry, foliageMaterial);
+                foliage.position.set(pos[0], pos[1], pos[2]);
+                foliage.castShadow = true;
+                foliage.receiveShadow = true;
+                group.add(foliage);
+            });
+            
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        // ==================== FONCTION CRÉER LAMPADAIRE ====================
+        function createStreetLight(x, z) {
+            const group = new THREE.Group();
+            
+            // Poteau
+            const poleGeometry = new THREE.CylinderGeometry(0.15, 0.2, 6, 8);
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x333333, roughness: 0.8 });
+            const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+            pole.position.y = 3;
+            pole.castShadow = true;
+            group.add(pole);
+            
+            // Bras du lampadaire
+            const armGeometry = new THREE.CylinderGeometry(0.1, 0.1, 2, 8);
+            const armMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const arm = new THREE.Mesh(armGeometry, armMaterial);
+            arm.rotation.z = Math.PI / 2;
+            arm.position.set(1.2, 5.5, 0);
+            group.add(arm);
+            
+            // Ampoule
+            const bulbGeometry = new THREE.SphereGeometry(0.4, 8, 8);
+            const bulbMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xffeb3b,
+                emissive: 0xffeb3b,
+                emissiveIntensity: 0.8
+            });
+            const bulb = new THREE.Mesh(bulbGeometry, bulbMaterial);
+            bulb.position.set(2.2, 5.5, 0);
+            group.add(bulb);
+            
+            // Lumière ponctuelle
+            const light = new THREE.PointLight(0xffeb3b, 1, 20);
+            light.position.set(2.2, 5.5, 0);
+            group.add(light);
+            
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        // ==================== FONCTION CRÉER BÂTIMENT AMÉLIORÉ ====================
+        function createBuilding(x, z, width, depth, height, color = 0x444444) {
+            const group = new THREE.Group();
+
+            // Murs principaux avec matériau réaliste
+            const geometry = new THREE.BoxGeometry(width, height, depth);
+            const material = new THREE.MeshStandardMaterial({ 
+                color: color,
+                roughness: 0.75,
+                metalness: 0.05
+            });
+            const building = new THREE.Mesh(geometry, material);
+            building.position.y = height / 2;
+            building.castShadow = true;
+            building.receiveShadow = true;
+            group.add(building);
+
+            // Fenêtres avec variation dynamique
+            const windowColor = 0xffeb3b;
+            const windowSize = 0.6;
+            const windowSpacing = 1.5;
+            
+            for (let i = 0; i < width / windowSpacing; i++) {
+                for (let j = 1; j < height / windowSpacing; j++) {
+                    const windowGeo = new THREE.PlaneGeometry(windowSize, windowSize);
+                    const isLit = Math.random() > 0.4;
+                    const windowMat = new THREE.MeshStandardMaterial({ 
+                        color: isLit ? windowColor : 0x1a1a1a,
+                        emissive: isLit ? 0xffeb3b : 0x000000,
+                        emissiveIntensity: isLit ? 0.7 : 0
+                    });
+                    const windowMesh = new THREE.Mesh(windowGeo, windowMat);
+                    windowMesh.position.set(
+                        -width/2 + i * windowSpacing + 0.8,
+                        j * windowSpacing,
+                        depth/2 + 0.1
+                    );
+                    group.add(windowMesh);
+                }
+            }
+
+            // Fenêtres arrière
+            for (let i = 0; i < width / windowSpacing; i++) {
+                for (let j = 1; j < height / windowSpacing; j++) {
+                    const windowGeo = new THREE.PlaneGeometry(windowSize, windowSize);
+                    const isLit = Math.random() > 0.4;
+                    const windowMat = new THREE.MeshStandardMaterial({ 
+                        color: isLit ? windowColor : 0x1a1a1a,
+                        emissive: isLit ? 0xffeb3b : 0x000000,
+                        emissiveIntensity: isLit ? 0.7 : 0
+                    });
+                    const windowMesh = new THREE.Mesh(windowGeo, windowMat);
+                    windowMesh.position.set(
+                        -width/2 + i * windowSpacing + 0.8,
+                        j * windowSpacing,
+                        -depth/2 - 0.1
+                    );
+                    group.add(windowMesh);
+                }
+            }
+
+            // Toit avec variation de forme
+            const roofType = Math.random();
+            if (roofType > 0.5) {
+                // Toit en pente
+                const roofGeo = new THREE.ConeGeometry(Math.sqrt(width*width + depth*depth)/2, 2.5, 4);
+                const roofMat = new THREE.MeshStandardMaterial({ 
+                    color: 0x8b4513,
+                    roughness: 0.8
+                });
+                const roof = new THREE.Mesh(roofGeo, roofMat);
+                roof.position.y = height + 1.25;
+                roof.rotation.y = Math.PI / 4;
+                roof.castShadow = true;
+                group.add(roof);
+            } else {
+                // Toit plat avec détails
+                const roofGeo = new THREE.BoxGeometry(width + 0.5, 0.5, depth + 0.5);
+                const roofMat = new THREE.MeshStandardMaterial({ 
+                    color: 0x696969,
+                    roughness: 0.9
+                });
+                const roof = new THREE.Mesh(roofGeo, roofMat);
+                roof.position.y = height + 0.25;
+                roof.castShadow = true;
+                group.add(roof);
+            }
+
+            // Balcons avant
+            if (height > 15 && Math.random() > 0.5) {
+                for (let j = 1; j < 4; j++) {
+                    const balconyGeo = new THREE.BoxGeometry(width + 1, 0.3, 1.5);
+                    const balconyMat = new THREE.MeshStandardMaterial({ 
+                        color: 0x555555,
+                        roughness: 0.7
+                    });
+                    const balcony = new THREE.Mesh(balconyGeo, balconyMat);
+                    balcony.position.y = j * (height / 4) - 1;
+                    balcony.position.z = depth/2 + 0.75;
+                    balcony.castShadow = true;
+                    group.add(balcony);
+                }
+            }
+
+            group.position.set(x, 0, z);
+            return group;
+        }
+
+        // ==================== GÉNÉRER LA VILLE AMÉLIORÉE ====================
+        const colors = [0x8b6b47, 0x7f6f4f, 0x9d7e52, 0xa8906a, 0xb8956a, 0x9d8662, 0x86694f, 0xb89968, 0xc0a67a, 0xb59963, 0x996633, 0x8b7355, 0xa0785f, 0x9d8368];
+        
+        // Quadrant 1: Nord-Ouest
+        for (let x = -70; x <= -30; x += 15) {
+            for (let z = -70; z <= -30; z += 15) {
+                if (Math.random() > 0.15) {
+                    const w = 6 + Math.random() * 5;
+                    const d = 6 + Math.random() * 5;
+                    const h = 12 + Math.random() * 25;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    scene.add(createBuilding(x + Math.random() * 3, z + Math.random() * 3, w, d, h, color));
+                }
+                // Ajouter des arbres aux angles
+                if (Math.random() > 0.6) {
+                    scene.add(createTree(x + Math.random() * 6, z + Math.random() * 6));
+                }
+            }
+        }
+
+        // Quadrant 2: Nord-Est
+        for (let x = 30; x <= 70; x += 15) {
+            for (let z = -70; z <= -30; z += 15) {
+                if (Math.random() > 0.15) {
+                    const w = 6 + Math.random() * 5;
+                    const d = 6 + Math.random() * 5;
+                    const h = 12 + Math.random() * 25;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    scene.add(createBuilding(x + Math.random() * 3, z + Math.random() * 3, w, d, h, color));
+                }
+                if (Math.random() > 0.6) {
+                    scene.add(createTree(x + Math.random() * 6, z + Math.random() * 6));
+                }
+            }
+        }
+
+        // Quadrant 3: Sud-Ouest
+        for (let x = -70; x <= -30; x += 15) {
+            for (let z = 30; z <= 70; z += 15) {
+                if (Math.random() > 0.15) {
+                    const w = 6 + Math.random() * 5;
+                    const d = 6 + Math.random() * 5;
+                    const h = 12 + Math.random() * 25;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    scene.add(createBuilding(x + Math.random() * 3, z + Math.random() * 3, w, d, h, color));
+                }
+                if (Math.random() > 0.6) {
+                    scene.add(createTree(x + Math.random() * 6, z + Math.random() * 6));
+                }
+            }
+        }
+
+        // Quadrant 4: Sud-Est
+        for (let x = 30; x <= 70; x += 15) {
+            for (let z = 30; z <= 70; z += 15) {
+                if (Math.random() > 0.15) {
+                    const w = 6 + Math.random() * 5;
+                    const d = 6 + Math.random() * 5;
+                    const h = 12 + Math.random() * 25;
+                    const color = colors[Math.floor(Math.random() * colors.length)];
+                    scene.add(createBuilding(x + Math.random() * 3, z + Math.random() * 3, w, d, h, color));
+                }
+                if (Math.random() > 0.6) {
+                    scene.add(createTree(x + Math.random() * 6, z + Math.random() * 6));
+                }
+            }
+        }
+
+        // ==================== AJOUTER LAMPADAIRES AUX CARREFOURS ====================
+        const carrefourPositions = [
+            [-45, -45], [-45, 0], [-45, 45], [0, -45], [0, 45], [45, -45], [45, 0], [45, 45],
+            [-15, -15], [-15, 15], [15, -15], [15, 15]
+        ];
+        
+        carrefourPositions.forEach(pos => {
+            // Lampadaires aux 4 coins de chaque carrefour
+            for (let dx = -8; dx <= 8; dx += 16) {
+                for (let dz = -8; dz <= 8; dz += 16) {
+                    scene.add(createStreetLight(pos[0] + dx, pos[1] + dz));
+                }
+            }
+        });
+        
+        // Lampadaires le long des routes principales
+        for (let i = -80; i <= 80; i += 20) {
+            scene.add(createStreetLight(i + 12, -82));
+            scene.add(createStreetLight(i + 12, 82));
+            scene.add(createStreetLight(-82, i + 12));
+            scene.add(createStreetLight(82, i + 12));
+        }
+
+        // ==================== CRÉER MAISON ET ÉCOLE ====================
+        // Maison (point de départ - bleu)
+        const homeBuilding = createBuilding(-75, -75, 8, 8, 8, 0x1e90ff);
+        scene.add(homeBuilding);
+        // Marqueur maison
+        const homeMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(1.5, 32, 32),
+            new THREE.MeshStandardMaterial({ color: 0x1e90ff, emissive: 0x1e90ff, emissiveIntensity: 0.8 })
+        );
+        homeMarker.position.set(-75, 5, -75);
+        scene.add(homeMarker);
+        
+        // Texte "MAISON"
+        const homeLabelCanvas = document.createElement('canvas');
+        homeLabelCanvas.width = 256;
+        homeLabelCanvas.height = 128;
+        const ctx = homeLabelCanvas.getContext('2d');
+        ctx.fillStyle = '#1e90ff';
+        ctx.font = 'bold 60px Arial';
+        ctx.textAlign = 'center';
+        ctx.fillText('🏠 MAISON', 128, 80);
+        const homeTexture = new THREE.CanvasTexture(homeLabelCanvas);
+        const homeLabel = new THREE.Mesh(
+            new THREE.PlaneGeometry(3, 1.5),
+            new THREE.MeshStandardMaterial({ map: homeTexture, emissive: 0xffffff, emissiveIntensity: 0.3 })
+        );
+        homeLabel.position.set(-75, 6, -71);
+        scene.add(homeLabel);
+
+        // École (destination - rouge/orange)
+        const schoolBuilding = createBuilding(70, 70, 12, 12, 10, 0xff6347);
+        scene.add(schoolBuilding);
+        // Marqueur école
+        const schoolMarker = new THREE.Mesh(
+            new THREE.SphereGeometry(1.5, 32, 32),
+            new THREE.MeshStandardMaterial({ color: 0xff6347, emissive: 0xff6347, emissiveIntensity: 0.8 })
+        );
+        schoolMarker.position.set(70, 6, 70);
+        scene.add(schoolMarker);
+        
+        // Texte "ÉCOLE"
+        const schoolLabelCanvas = document.createElement('canvas');
+        schoolLabelCanvas.width = 256;
+        schoolLabelCanvas.height = 128;
+        const ctx2 = schoolLabelCanvas.getContext('2d');
+        ctx2.fillStyle = '#ff6347';
+        ctx2.font = 'bold 60px Arial';
+        ctx2.textAlign = 'center';
+        ctx2.fillText('🏫 ÉCOLE', 128, 80);
+        const schoolTexture = new THREE.CanvasTexture(schoolLabelCanvas);
+        const schoolLabel = new THREE.Mesh(
+            new THREE.PlaneGeometry(3, 1.5),
+            new THREE.MeshStandardMaterial({ map: schoolTexture, emissive: 0xffffff, emissiveIntensity: 0.3 })
+        );
+        schoolLabel.position.set(70, 7, 76);
+        scene.add(schoolLabel);
+
+        // ==================== CRÉER FEUX TRICOLORES AUX CARREFOURS ====================
+        function createTrafficLight(x, z) {
+            const group = new THREE.Group();
+
+            const poleGeometry = new THREE.CylinderGeometry(0.2, 0.3, 8, 8);
+            const poleMaterial = new THREE.MeshStandardMaterial({ color: 0x333333 });
+            const pole = new THREE.Mesh(poleGeometry, poleMaterial);
+            pole.position.y = 4;
+            pole.castShadow = true;
+            group.add(pole);
+
+            const caseGeometry = new THREE.BoxGeometry(1, 3, 1);
+            const caseMaterial = new THREE.MeshStandardMaterial({ color: 0x111111 });
+            const caseBox = new THREE.Mesh(caseGeometry, caseMaterial);
+            caseBox.position.y = 7;
+            caseBox.castShadow = true;
+            group.add(caseBox);
+
+            const lights = [];
+            const lightPositions = [
+                [0, 2, 0.51],
+                [0, 0, 0.51],
+                [0, -2, 0.51]
+            ];
+
+            const lightColors = [
+                { color: 0xff0000, name: 'red' },
+                { color: 0xffff00, name: 'yellow' },
+                { color: 0x00ff00, name: 'green' }
+            ];
+
+            lightPositions.forEach((pos, i) => {
+                const lightGeo = new THREE.CircleGeometry(0.35, 32);
+                const lightMat = new THREE.MeshStandardMaterial({ 
+                    color: lightColors[i].color,
+                    emissive: lightColors[i].color,
+                    emissiveIntensity: 0.5
+                });
+                const light = new THREE.Mesh(lightGeo, lightMat);
+                light.position.set(...pos);
+                lights.push(light);
+                group.add(light);
+            });
+
+            group.position.set(x, 0, z);
+            group.redLight = lights[0];
+            group.yellowLight = lights[1];
+            group.greenLight = lights[2];
+
+            return group;
+        }
+
+        // Ajouter feux aux carrefours principaux
+        scene.add(createTrafficLight(-30, -30));
+        scene.add(createTrafficLight(30, -30));
+        scene.add(createTrafficLight(-30, 30));
+        scene.add(createTrafficLight(30, 30));
+        const mainTrafficLight = createTrafficLight(0, 0);
+        scene.add(mainTrafficLight);
+
+        // ==================== CRÉER VÉHICULE ====================
+        function createVehicle() {
+            const group = new THREE.Group();
+
+            const bodyGeometry = new THREE.BoxGeometry(2, 1.5, 4.5);
+            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0.75;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            const roofGeometry = new THREE.BoxGeometry(1.8, 0.8, 2.5);
+            const roofMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xcc0000,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+            roof.position.y = 1.5;
+            roof.position.z = -0.2;
+            roof.castShadow = true;
+            group.add(roof);
+
+            const windowGeometry = new THREE.BoxGeometry(1.6, 0.6, 0.8);
+            const windowMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x00ccff,
+                transparent: true,
+                opacity: 0.7,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const frontWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            caseBox.castShadow = true;
+            group.add(caseBox);
+
+            const createLight = (color, y) => {
+                const lightGeometry = new THREE.SphereGeometry(0.35, 32, 32);
+                const lightMaterial = new THREE.MeshStandardMaterial({ 
+                    color: color,
+                    emissive: color,
+                    emissiveIntensity: 0.3
+                });
+                const light = new THREE.Mesh(lightGeometry, lightMaterial);
+                light.position.y = y;
+                light.castShadow = true;
+                return light;
+            };
+
+            const redLight = createLight(0xff3333, 7.8);
+            const yellowLight = createLight(0xffaa00, 7);
+            const greenLight = createLight(0x00ff00, 6.2);
+
+            group.add(redLight, yellowLight, greenLight);
+
+            group.position.set(x, 0, z);
+            group.redLight = redLight;
+            group.yellowLight = yellowLight;
+            group.greenLight = greenLight;
+
+            return group;
+        }
+
+        const trafficLightMesh = createTrafficLight(-20, 0);
+        scene.add(trafficLightMesh);
+
+        // ==================== CRÉER VÉHICULE ====================
+        function createVehicle() {
+            const group = new THREE.Group();
+
+            const bodyGeometry = new THREE.BoxGeometry(2, 1.5, 4.5);
+            const bodyMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000,
+                metalness: 0.7,
+                roughness: 0.3
+            });
+            const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
+            body.position.y = 0.75;
+            body.castShadow = true;
+            body.receiveShadow = true;
+            group.add(body);
+
+            const roofGeometry = new THREE.BoxGeometry(1.8, 0.8, 2.5);
+            const roofMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0xcc0000,
+                metalness: 0.5,
+                roughness: 0.5
+            });
+            const roof = new THREE.Mesh(roofGeometry, roofMaterial);
+            roof.position.y = 1.5;
+            roof.position.z = -0.2;
+            roof.castShadow = true;
+            group.add(roof);
+
+            const windowGeometry = new THREE.BoxGeometry(1.6, 0.6, 0.8);
+            const windowMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x00ccff,
+                transparent: true,
+                opacity: 0.7,
+                metalness: 0.9,
+                roughness: 0.1
+            });
+            const frontWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            frontWindow.position.set(0, 1.3, 1.8);
+            frontWindow.castShadow = true;
+            group.add(frontWindow);
+
+            const rearWindow = new THREE.Mesh(windowGeometry, windowMaterial);
+            rearWindow.position.set(0, 1.3, -1.5);
+            group.add(rearWindow);
+
+            const lightGeometry = new THREE.BoxGeometry(0.3, 0.3, 0.1);
+            const redLight = new THREE.MeshStandardMaterial({ 
+                color: 0xff0000,
+                emissive: 0xff0000,
+                emissiveIntensity: 0.8
+            });
+            const frontLightL = new THREE.Mesh(lightGeometry, redLight);
+            frontLightL.position.set(-0.8, 0.5, 2.2);
+            group.add(frontLightL);
+
+            const frontLightR = new THREE.Mesh(lightGeometry, redLight);
+            frontLightR.position.set(0.8, 0.5, 2.2);
+            group.add(frontLightR);
+
+            const wheelGeometry = new THREE.CylinderGeometry(0.6, 0.6, 0.5, 32);
+            const wheelMaterial = new THREE.MeshStandardMaterial({ 
+                color: 0x1a1a1a,
+                metalness: 0.5,
+                roughness: 0.8
+            });
+
+            const wheels = [];
+            const wheelPositions = [
+                [-0.8, 0.6, 1.2],
+                [0.8, 0.6, 1.2],
+                [-0.8, 0.6, -1.2],
+                [0.8, 0.6, -1.2]
+            ];
+
+            wheelPositions.forEach(pos => {
+                const wheel = new THREE.Mesh(wheelGeometry, wheelMaterial);
+                wheel.rotation.z = Math.PI / 2;
+                wheel.position.set(...pos);
+                wheel.castShadow = true;
+                group.add(wheel);
+                wheels.push(wheel);
+            });
+
+            const bumperGeometry = new THREE.BoxGeometry(2.2, 0.3, 0.3);
+            const bumperMaterial = new THREE.MeshStandardMaterial({ color: 0x222222 });
+            const frontBumper = new THREE.Mesh(bumperGeometry, bumperMaterial);
+            frontBumper.position.set(0, 0.3, 2.3);
+            group.add(frontBumper);
+
+            return { group, wheels };
+        }
+
+        const vehicle = createVehicle();
+        scene.add(vehicle.group);
+
+        // ==================== CRÉER ARBRES ====================
+        function createTree(x, z) {
+            const trunkGeometry = new THREE.CylinderGeometry(0.5, 0.7, 5, 8);
+            const trunkMaterial = new THREE.MeshStandardMaterial({ color: 0x8b4513 });
+            const trunk = new THREE.Mesh(trunkGeometry, trunkMaterial);
+            trunk.position.set(x, 2.5, z);
+            trunk.castShadow = true;
+            scene.add(trunk);
+
+            const foliageGeometry = new THREE.SphereGeometry(4, 8, 8);
+            const foliageMaterial = new THREE.MeshStandardMaterial({ color: 0x228b22 });
+            const foliage = new THREE.Mesh(foliageGeometry, foliageMaterial);
+            foliage.position.set(x, 7, z);
+            foliage.castShadow = true;
+            foliage.receiveShadow = true;
+            scene.add(foliage);
+        }
+
+        createTree(-35, -40);
+        createTree(-35, 0);
+        createTree(-35, 40);
+        createTree(35, -35);
+        createTree(35, 10);
+        createTree(35, 45);
+
+        // ==================== GESTION DU FEU TRICOLORE ====================
+        function updateTrafficLight() {
+            trafficLight.time += 0.016;
+
+            let nextLight = trafficLight.current;
+            if (trafficLight.current === 'red' && trafficLight.time > trafficLight.redDuration) {
+                nextLight = 'yellow';
+                trafficLight.time = 0;
+            } else if (trafficLight.current === 'yellow' && trafficLight.time > trafficLight.yellowDuration) {
+                nextLight = 'green';
+                trafficLight.time = 0;
+            } else if (trafficLight.current === 'green' && trafficLight.time > trafficLight.greenDuration) {
+                nextLight = 'red';
+                trafficLight.time = 0;
+            }
+
+            trafficLight.current = nextLight;
+
+            trafficLightMesh.redLight.material.emissiveIntensity = trafficLight.current === 'red' ? 1 : 0.1;
+            trafficLightMesh.yellowLight.material.emissiveIntensity = trafficLight.current === 'yellow' ? 1 : 0.1;
+            trafficLightMesh.greenLight.material.emissiveIntensity = trafficLight.current === 'green' ? 1 : 0.1;
+
+            const lights = document.querySelectorAll('.traffic-light-dot');
+            lights.forEach(light => light.classList.remove('active'));
+            if (trafficLight.current === 'red') lights[0].classList.add('active');
+            else if (trafficLight.current === 'yellow') lights[1].classList.add('active');
+            else if (trafficLight.current === 'green') lights[2].classList.add('active');
+        }
+
+        // ==================== GESTION VÉHICULE ====================
+        function updateVehicle() {
+            const ACCELERATION = 0.2;  // Plus d'accélération
+            const FRICTION = 0.85;      // Moins de friction pour meilleure réactivité
+            const MAX_SPEED = 0.5;      // Vitesse max augmentée
+            const TURN_SPEED = 0.08;    // Rotation plus rapide
+
+            // AUTO-DRIVE POUR MISSION SCOLAIRE
+            if (autoDrive && vehicleState.missionStatus === 'going_to_school') {
+                const target = schoolLocations.school;
+                const dx = target.x - vehicleState.x;
+                const dz = target.z - vehicleState.z;
+                const distance = Math.sqrt(dx * dx + dz * dz);
+                
+                // Calculer l'angle vers la destination
+                const targetRotation = Math.atan2(dx, dz);
+                
+                // Navigation vers l'école
+                if (distance > 2) {
+                    // Ajuster la rotation progressivement
+                    const rotDiff = targetRotation - vehicleState.rotation;
+                    const normalizedRotDiff = Math.atan2(Math.sin(rotDiff), Math.cos(rotDiff));
+                    
+                    if (Math.abs(normalizedRotDiff) > 0.1) {
+                        vehicleState.rotation += normalizedRotDiff * 0.1;
+                    } else {
+                        vehicleState.rotation = targetRotation;
+                    }
+                    
+                    // Accélérer vers la destination
+                    if (trafficLight.current !== 'red') {
+                        vehicleState.speed = Math.min(vehicleState.speed + ACCELERATION, MAX_SPEED * 0.8);
+                    } else {
+                        vehicleState.speed *= 0.9;
+                    }
+                } else {
+                    // Arrivée à destination!
+                    vehicleState.speed = 0;
+                    completeSchoolMission();
+                }
+            } else {
+                // Pas besoin du feu rouge pour le contrôle manuel - seulement pour auto-drive
+                const canAutoMove = trafficLight.current !== 'red' && vehicleState.isMoving;
+                const canManualMove = vehicleState.isMoving || controls.forward || controls.backward || controls.brake;
+
+                // Auto-drive: respecte le feu rouge
+                if (autoDrive && canAutoMove && vehicleState.missionStatus !== 'going_to_school') {
+                    vehicleState.speed = Math.min(vehicleState.speed + ACCELERATION, MAX_SPEED);
+                } 
+                // Contrôle manuel: accélération directe sans attendre le feu vert
+                else if (controls.forward && canManualMove) {
+                    vehicleState.speed = Math.min(vehicleState.speed + ACCELERATION, MAX_SPEED);
+                } else if (controls.backward && canManualMove) {
+                    vehicleState.speed = Math.max(vehicleState.speed - ACCELERATION, -MAX_SPEED * 0.5);
+                } else if (controls.brake) {
+                    vehicleState.speed *= 0.8;
+                    if (Math.abs(vehicleState.speed) < 0.01) vehicleState.speed = 0;
+                } else {
+                    vehicleState.speed *= FRICTION;
+                    if (Math.abs(vehicleState.speed) < 0.001) vehicleState.speed = 0;
+                }
+
+                // Rotation: plus réactive - fonctionne toujours
+                if (controls.left) vehicleState.rotation += TURN_SPEED * 1.5;
+                if (controls.right) vehicleState.rotation -= TURN_SPEED * 1.5;
+            }
+
+            vehicleState.vx = Math.sin(vehicleState.rotation) * vehicleState.speed;
+            vehicleState.vz = Math.cos(vehicleState.rotation) * vehicleState.speed;
+
+            vehicleState.x += vehicleState.vx;
+            vehicleState.z += vehicleState.vz;
+
+            // Limites élargies pour la grande ville (100x100)
+            vehicleState.x = Math.max(-90, Math.min(90, vehicleState.x));
+            vehicleState.z = Math.max(-90, Math.min(90, vehicleState.z));
+
+            vehicle.group.position.x = vehicleState.x;
+            vehicle.group.position.z = vehicleState.z;
+            vehicle.group.rotation.y = vehicleState.rotation;
+
+            vehicle.wheels.forEach(wheel => {
+                wheel.rotation.x += vehicleState.speed * 0.1;
+            });
+
+            document.getElementById('speed').textContent = (Math.abs(vehicleState.speed) * 100).toFixed(0) + ' km/h';
+            
+            let stateText = 'Arrêté';
+            let statusClass = 'stopped';
+            if (vehicleState.speed !== 0) {
+                stateText = vehicleState.speed > 0 ? 'En mouvement' : 'Recul';
+                statusClass = '';
+            }
+            if (trafficLight.current === 'red' && vehicleState.isMoving && vehicleState.missionStatus !== 'going_to_school') {
+                stateText = 'Arrêté au feu rouge';
+                statusClass = 'stopped';
+            }
+            if (vehicleState.hasChild) {
+                stateText += ' 👶';
+            }
+
+            const statusEl = document.querySelector('.vehicle-status');
+            statusEl.className = 'vehicle-status ' + statusClass;
+            document.getElementById('vehicle-state').textContent = stateText;
+            document.getElementById('state').textContent = stateText.toUpperCase();
+        }
+
+        // ==================== ANIMATION ====================
+        function animate() {
+            requestAnimationFrame(animate);
+
+            updateTrafficLight();
+            updateVehicle();
+
+            // Caméra qui suit le véhicule de manière fluide
+            // Mode 1: Vue isométrique haute
+            const targetX = vehicleState.x - Math.sin(vehicleState.rotation) * 20;
+            const targetZ = vehicleState.z + Math.cos(vehicleState.rotation) * 25;
+            
+            camera.position.x += (targetX - camera.position.x) * 0.1;
+            camera.position.z += (targetZ - camera.position.z) * 0.1;
+            camera.position.y = 12 + Math.abs(vehicleState.speed) * 0.5; // Hauteur variable selon vitesse
+            camera.lookAt(vehicleState.x, 2, vehicleState.z + 3);
+
+            renderer.render(scene, camera);
+        }
+
+        animate();
+
+        // ==================== CLAVIER ====================
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'w' || e.key === 'W') controls.forward = true;
+            if (e.key === 's' || e.key === 'S') controls.backward = true;
+            if (e.key === 'a' || e.key === 'A') controls.left = true;
+            if (e.key === 'd' || e.key === 'D') controls.right = true;
+            if (e.key === ' ') {
+                e.preventDefault();
+                controls.brake = true;
+            }
+            if (e.key === 'r' || e.key === 'R') {
+                vehicleState.x = 0;
+                vehicleState.z = 0;
+                vehicleState.speed = 0;
+                vehicleState.rotation = 0;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'w' || e.key === 'W') controls.forward = false;
+            if (e.key === 's' || e.key === 'S') controls.backward = false;
+            if (e.key === 'a' || e.key === 'A') controls.left = false;
+            if (e.key === 'd' || e.key === 'D') controls.right = false;
+            if (e.key === ' ') controls.brake = false;
+        });
+
+        // ==================== MISSION SCOLAIRE ====================
+        const schoolLocations = {
+            home: { x: -75, z: -75, name: '🏠 Maison' },
+            school: { x: 70, z: 70, name: '🏫 École' }
+        };
+
+        function startSchoolMission() {
+            if (vehicleState.missionStatus !== 'idle') {
+                alert('Une mission est déjà en cours!');
+                return;
+            }
+            
+            vehicleState.hasChild = true;
+            vehicleState.destination = 'school';
+            vehicleState.missionStatus = 'going_to_school';
+            vehicleState.speed = 0;
+            
+            // Afficher le statut de la mission
+            const missionPanel = document.getElementById('mission-status');
+            const missionText = document.getElementById('mission-text');
+            missionPanel.style.display = 'block';
+            missionText.textContent = '🚗 Mission: Enfant à bord ➡️ En route vers l\'école';
+            
+            // Activer auto-drive
+            autoDrive = true;
+            document.getElementById('btn-control').textContent = '🚗 MODE AUTO (ÉCOLE)';
+            document.getElementById('btn-control').style.background = 'linear-gradient(135deg, #2ecc71, #27ae60)';
+            
+            console.log('Mission scolaire démarrée! Enfant à bord, direction: École');
+        }
+
+        function completeSchoolMission() {
+            vehicleState.destination = null;
+            vehicleState.missionStatus = 'completed';
+            vehicleState.speed = 0;
+            vehicleState.isMoving = false;
+            
+            const missionPanel = document.getElementById('mission-status');
+            const missionText = document.getElementById('mission-text');
+            missionText.textContent = '✅ Arrivée à l\'école! Enfant déposé en sécurité';
+            missionText.style.color = '#2ecc71';
+            
+            setTimeout(() => {
+                vehicleState.missionStatus = 'idle';
+                vehicleState.hasChild = false;
+                autoDrive = false;
+                missionPanel.style.display = 'none';
+                document.getElementById('btn-control').textContent = '🎮 CONTRÔLE MANUEL';
+                document.getElementById('btn-control').style.background = 'linear-gradient(135deg, #f39c12, #e67e22)';
+            }, 3000);
+            
+            console.log('✅ Enfant déposé à l\'école avec succès!');
+        }
+
+        // ==================== BOUTONS DE DIRECTION ====================
+        function setupDirectionButtons() {
+            const btnUp = document.getElementById('btn-up');
+            const btnDown = document.getElementById('btn-down');
+            const btnLeft = document.getElementById('btn-left');
+            const btnRight = document.getElementById('btn-right');
+            const btnBrake = document.getElementById('btn-brake-action');
+            const btnReset = document.getElementById('btn-reset-position');
+            const btnSchool = document.getElementById('btn-school');
+
+            if (btnUp) {
+                btnUp.addEventListener('mousedown', () => controls.forward = true);
+                btnUp.addEventListener('mouseup', () => controls.forward = false);
+                btnUp.addEventListener('mouseleave', () => controls.forward = false);
+                btnUp.addEventListener('touchstart', (e) => { e.preventDefault(); controls.forward = true; });
+                btnUp.addEventListener('touchend', (e) => { e.preventDefault(); controls.forward = false; });
+            }
+
+            if (btnDown) {
+                btnDown.addEventListener('mousedown', () => controls.backward = true);
+                btnDown.addEventListener('mouseup', () => controls.backward = false);
+                btnDown.addEventListener('mouseleave', () => controls.backward = false);
+                btnDown.addEventListener('touchstart', (e) => { e.preventDefault(); controls.backward = true; });
+                btnDown.addEventListener('touchend', (e) => { e.preventDefault(); controls.backward = false; });
+            }
+
+            if (btnLeft) {
+                btnLeft.addEventListener('mousedown', () => controls.left = true);
+                btnLeft.addEventListener('mouseup', () => controls.left = false);
+                btnLeft.addEventListener('mouseleave', () => controls.left = false);
+                btnLeft.addEventListener('touchstart', (e) => { e.preventDefault(); controls.left = true; });
+                btnLeft.addEventListener('touchend', (e) => { e.preventDefault(); controls.left = false; });
+            }
+
+            if (btnRight) {
+                btnRight.addEventListener('mousedown', () => controls.right = true);
+                btnRight.addEventListener('mouseup', () => controls.right = false);
+                btnRight.addEventListener('mouseleave', () => controls.right = false);
+                btnRight.addEventListener('touchstart', (e) => { e.preventDefault(); controls.right = true; });
+                btnRight.addEventListener('touchend', (e) => { e.preventDefault(); controls.right = false; });
+            }
+
+            if (btnBrake) {
+                btnBrake.addEventListener('mousedown', () => controls.brake = true);
+                btnBrake.addEventListener('mouseup', () => controls.brake = false);
+                btnBrake.addEventListener('mouseleave', () => controls.brake = false);
+                btnBrake.addEventListener('touchstart', (e) => { e.preventDefault(); controls.brake = true; });
+                btnBrake.addEventListener('touchend', (e) => { e.preventDefault(); controls.brake = false; });
+            }
+
+            if (btnReset) {
+                btnReset.addEventListener('click', () => {
+                    vehicleState.x = 0;
+                    vehicleState.z = 0;
+                    vehicleState.speed = 0;
+                    vehicleState.rotation = 0;
+                    console.log('Vehicle position reset');
+                });
+            }
+
+            if (btnSchool) {
+                btnSchool.addEventListener('click', () => {
+                    startSchoolMission();
+                });
+            }
+        }
+
+        // ==================== BOUTONS ====================
+        // Attendre que le DOM soit prêt
+        // ==================== FEATURES ON-DEMAND ====================
+        async function loadFeatures() {
+            try {
+                const response = await fetch('/api/features');
+                const data = await response.json();
+                
+                const featuresList = document.getElementById('features-list');
+                featuresList.innerHTML = data.features.map(feature => `
+                    <div style="background: rgba(0,50,100,0.3); border-left: 3px solid #667eea; padding: 12px; margin-bottom: 10px; border-radius: 5px;">
+                        <div style="color: #667eea; font-weight: bold; margin-bottom: 5px;">
+                            ${feature.icon} ${feature.name}
+                            <span style="background: ${feature.enabled ? 'rgba(0,255,0,0.2)' : 'rgba(255,68,68,0.2)'}; color: ${feature.enabled ? '#00ff00' : '#ff6666'}; padding: 2px 8px; border-radius: 10px; font-size: 11px; margin-left: 10px;">
+                                ${feature.enabled ? '✅ Actif' : '❌ Inactif'}
+                            </span>
+                        </div>
+                        <div style="color: #ccc; font-size: 11px; margin-bottom: 8px;">${feature.description}</div>
+                        <div style="display: flex; gap: 5px;">
+                            ${feature.enabled ? 
+                                `<button onclick="deactivateFeature('${feature.id}')" style="flex:1; padding:6px; background: rgba(255,68,68,0.2); border: 1px solid #ff6666; color: #ff6666; border-radius: 3px; cursor: pointer; font-size: 11px;">Désactiver</button>` :
+                                `<button onclick="activateFeature('${feature.id}', 'monthly')" style="flex:1; padding:6px; background: rgba(102,126,234,0.2); border: 1px solid #667eea; color: #667eea; border-radius: 3px; cursor: pointer; font-size: 11px;">Mois ${feature.price_monthly}€</button>
+                                 <button onclick="activateFeature('${feature.id}', 'permanent')" style="flex:1; padding:6px; background: rgba(0,255,0,0.2); border: 1px solid #00ff00; color: #00ff00; border-radius: 3px; cursor: pointer; font-size: 11px;">Permanent ${feature.price_permanent}€</button>`
+                            }
+                        </div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Erreur chargement features:', error);
+            }
+        }
+
+        async function activateFeature(featureId, type) {
+            const response = await fetch(`/api/features/${featureId}/activate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ payment_type: type })
+            });
+            
+            if (response.ok) {
+                loadFeatures();
+            }
+        }
+
+        async function deactivateFeature(featureId) {
+            const response = await fetch(`/api/features/${featureId}/deactivate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' }
+            });
+            
+            if (response.ok) {
+                loadFeatures();
+            }
+        }
+
+        // ==================== ALERTES MAINTENANCE ====================
+        async function loadAlerts() {
+            try {
+                const response = await fetch('/api/maintenance-alerts');
+                const data = await response.json();
+                
+                const alertsList = document.getElementById('alerts-list');
+                if (!data.alerts || data.alerts.length === 0) {
+                    alertsList.innerHTML = '<div style="padding: 20px; text-align: center; color: #00ff00;">✅ Aucune alerte</div>';
+                    return;
+                }
+                
+                alertsList.innerHTML = data.alerts.map(alert => `
+                    <div style="background: rgba(255,152,0,0.1); border-left: 3px solid #ffb74d; padding: 12px; margin-bottom: 10px; border-radius: 5px;">
+                        <div style="color: #ffb74d; font-weight: bold; margin-bottom: 5px;">
+                            ${alert.icon} ${alert.title}
+                        </div>
+                        <div style="color: #ddd; font-size: 11px;">${alert.message}</div>
+                    </div>
+                `).join('');
+            } catch (error) {
+                console.error('Erreur chargement alertes:', error);
+            }
+        }
+
+        function toggleFeaturesPanel() {
+            const panel = document.getElementById('features-panel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            if (panel.style.display === 'block') {
+                loadFeatures();
+            }
+        }
+
+        function toggleAlertsPanel() {
+            const panel = document.getElementById('alerts-panel');
+            panel.style.display = panel.style.display === 'none' ? 'block' : 'none';
+            if (panel.style.display === 'block') {
+                loadAlerts();
+            }
+        }
+
+        function openAdminPanel() {
+            window.open('/admin', 'admin_dashboard', 'width=1400,height=900');
+        }
+
+        function openDriverDashboard() {
+            window.open('/driver', 'driver_dashboard', 'width=1600,height=1000');
+        }
+
+        // Auto-update features et alertes toutes les 30 secondes
+        setInterval(() => {
+            if (document.getElementById('features-panel').style.display !== 'none') {
+                loadFeatures();
+            }
+            if (document.getElementById('alerts-panel').style.display !== 'none') {
+                loadAlerts();
+            }
+        }, 30000);
+
+        window.addEventListener('DOMContentLoaded', () => {
+            setupButtons();
+            setupDirectionButtons();
+        });
+        
+        function setupButtons() {
+            const btnStart = document.getElementById('btn-start');
+            const btnStop = document.getElementById('btn-stop');
+            const btnControl = document.getElementById('btn-control');
+            const btnUpdate = document.getElementById('btn-update');
+
+            if (btnStart) {
+                btnStart.addEventListener('click', () => {
+                    vehicleState.isMoving = true;
+                    autoDrive = true;
+                    document.getElementById('state').textContent = 'EN MOUVEMENT';
+                    document.querySelector('.vehicle-status').style.borderLeftColor = '#00ff00';
+                    console.log('Vehicle auto-drive started');
+                });
+            }
+
+            if (btnStop) {
+                btnStop.addEventListener('click', () => {
+                    vehicleState.isMoving = false;
+                    autoDrive = false;
+                    vehicleState.speed = 0;
+                    controls.forward = false;
+                    document.getElementById('state').textContent = 'ARRÊTÉ';
+                    document.querySelector('.vehicle-status').style.borderLeftColor = '#ff3333';
+                    console.log('Vehicle stopped');
+                });
+            }
+
+            if (btnControl) {
+                btnControl.addEventListener('click', () => {
+                    const panel = document.getElementById('control-panel');
+                    if (panel) panel.classList.toggle('active');
+                });
+            }
+
+            if (btnUpdate) {
+                btnUpdate.addEventListener('click', async () => {
+                    simulateFOTAUpdate();
+                });
+            }
+        }
+        
+        // Appeler setupButtons immédiatement aussi
+        setupButtons();
+
+        // ==================== SIMULATION FOTA ====================
+        async function simulateFOTAUpdate() {
+            vehicleState.isUpdating = true;
+            document.getElementById('btn-update').disabled = true;
+
+            const messages = [
+                "🔐 Vérification signature...",
+                "📥 Téléchargement v1.1.0...",
+                "✅ Validation...",
+                "⚙️  Installation...",
+                "🔍 Vérification intégrité...",
+                "🎉 Finalisation..."
+            ];
+
+            for (let i = 0; i <= 100; i += 5) {
+                await new Promise(resolve => setTimeout(resolve, 200));
+                
+                const message = messages[Math.floor(i / 20)] || "✨ Finalisation...";
+
+                document.getElementById('progress-fill').style.width = i + '%';
+                document.getElementById('progress-percent').textContent = i + '%';
+                document.getElementById('status-box').textContent = message;
+                document.getElementById('status-box').className = 'status-box updating';
+            }
+
+            document.getElementById('firmware').textContent = '1.1.0';
+            document.getElementById('status-box').textContent = '✅ Mise à jour réussie !';
+            document.getElementById('status-box').className = 'status-box success';
+            
+            vehicleState.isUpdating = false;
+            document.getElementById('btn-update').disabled = false;
+        }
+
+        window.addEventListener('resize', () => {
+            const width = window.innerWidth / 1.5 - 30;
+            const height = window.innerHeight - 30;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        });
+
+        // Appeler setupDirectionButtons immédiatement aussi
+        setupDirectionButtons();
+    </script>
+</body>
+</html>

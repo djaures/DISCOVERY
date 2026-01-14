@@ -1,0 +1,51 @@
+{
+  "vehicle_id": "VEH-2024-001",
+  "telemetry": {
+    "battery_health": 98,
+    "battery_percentage": 85,
+    "mileage_km": 12450,
+    "last_service_km": 0,
+    "oil_level": 95,
+    "tire_pressure_fl": 2.1,
+    "tire_pressure_fr": 2.15,
+    "tire_pressure_rl": 2.05,
+    "tire_pressure_rr": 2.1,
+    "tire_wear_percentage": 15,
+    "engine_hours": 450,
+    "coolant_level": 98,
+    "brake_pad_wear": 25,
+    "filter_condition": 85,
+    "last_update": "2024-01-14T10:30:00Z"
+  },
+  "alerts": [],
+  "maintenance_schedule": [
+    {
+      "type": "tire_rotation",
+      "due_at_km": 20000,
+      "description": "Rotation des pneus recommandée",
+      "severity": "info",
+      "priority": 2
+    },
+    {
+      "type": "oil_change",
+      "due_at_km": 30000,
+      "description": "Vidange moteur",
+      "severity": "warning",
+      "priority": 3
+    },
+    {
+      "type": "air_filter",
+      "due_at_km": 40000,
+      "description": "Remplacement filtre à air",
+      "severity": "info",
+      "priority": 2
+    },
+    {
+      "type": "brake_service",
+      "due_at_km": 50000,
+      "description": "Contrôle système de freinage",
+      "severity": "warning",
+      "priority": 3
+    }
+  ]
+}
