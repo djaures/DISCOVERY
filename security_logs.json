@@ -7,7 +7,10 @@
       "source": "cloud",
       "description": "FOTA update initiated - v1.0.5",
       "status": "success",
-      "details": {"from_version": "1.0.4", "to_version": "1.0.5"}
+      "details": {
+        "from_version": "1.0.4",
+        "to_version": "1.0.5"
+      }
     },
     {
       "timestamp": "2024-01-14T10:45:00Z",
@@ -15,7 +18,40 @@
       "source": "vehicle",
       "description": "FOTA update completed successfully",
       "status": "success",
-      "details": {"installed_version": "1.0.5", "time_taken_sec": 900}
+      "details": {
+        "installed_version": "1.0.5",
+        "time_taken_sec": 900
+      }
+    },
+    {
+      "timestamp": "2026-01-14T22:31:15.361574Z",
+      "event_type": "feature_activated",
+      "description": "Feature heated_seats activated (monthly)",
+      "status": "success",
+      "details": {
+        "feature_id": "heated_seats",
+        "payment_type": "monthly"
+      }
+    },
+    {
+      "timestamp": "2026-01-15T08:16:08.107687Z",
+      "event_type": "feature_activated",
+      "description": "Feature adas_premium activated (monthly)",
+      "status": "success",
+      "details": {
+        "feature_id": "adas_premium",
+        "payment_type": "monthly"
+      }
+    },
+    {
+      "timestamp": "2026-01-15T08:16:20.976433Z",
+      "event_type": "feature_activated",
+      "description": "Feature advanced_navigation activated (permanent)",
+      "status": "success",
+      "details": {
+        "feature_id": "advanced_navigation",
+        "payment_type": "permanent"
+      }
     }
   ],
   "security_events": [

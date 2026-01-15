@@ -8,9 +8,9 @@
       "price_monthly": 5.99,
       "price_permanent": 49.99,
       "icon": "🔥",
-      "enabled": false,
-      "subscription": null,
-      "activation_date": null
+      "enabled": true,
+      "subscription": "monthly",
+      "activation_date": "2026-01-14T22:31:15.359712Z"
     },
     {
       "id": "adas_premium",
@@ -20,9 +20,9 @@
       "price_monthly": 14.99,
       "price_permanent": 149.99,
       "icon": "🛡️",
-      "enabled": false,
-      "subscription": null,
-      "activation_date": null
+      "enabled": true,
+      "subscription": "monthly",
+      "activation_date": "2026-01-15T08:16:08.104902Z"
     },
     {
       "id": "advanced_navigation",
@@ -32,9 +32,9 @@
       "price_monthly": 9.99,
       "price_permanent": 79.99,
       "icon": "🗺️",
-      "enabled": false,
-      "subscription": null,
-      "activation_date": null
+      "enabled": true,
+      "subscription": "permanent",
+      "activation_date": "2026-01-15T08:16:20.975145Z"
     },
     {
       "id": "climate_control",
